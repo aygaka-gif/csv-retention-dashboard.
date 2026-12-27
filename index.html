@@ -1,0 +1,258 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>لوحة فرز العملاء غير النشطين | Zero-Server CSV Dashboard</title>
+  <style>
+    :root { --bg:#0f172a; --card:#ffffff; --muted:#64748b; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --pri:#1d4ed8; --line:#e2e8f0; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:#f1f5f9; margin:0; padding:24px; color:#0f172a; }
+    .wrap { max-width:1020px; margin:auto; }
+    .hero { background:var(--bg); color:#fff; padding:26px; border-radius:16px; margin-bottom:20px; }
+    .hero h1 { margin:0 0 8px; font-size:22px; }
+    .hero p { margin:0; color:#cbd5e1; font-size:14px; line-height:1.6; }
+    .pill { display:inline-block; background:#1e293b; border:1px solid #334155; color:#93c5fd; padding:4px 10px; border-radius:999px; font-size:12px; margin-top:10px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:20px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:20px; }
+    .kpi { font-size:26px; font-weight:800; margin:6px 0; }
+    .lbl { font-size:13px; color:var(--muted); }
+    .ctrl { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; }
+    label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+    input[type=number], input[type=file], select { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:10px; font-size:14px; background:#fff; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; align-items:center; }
+    button { background:var(--pri); color:#fff; border:0; padding:10px 16px; border-radius:10px; font-weight:600; cursor:pointer; font-size:14px; }
+    button.sec { background:#334155; }
+    button.ok { background:var(--ok); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; font-size:13px; }
+    th, td { text-align:right; padding:10px; border-bottom:1px solid var(--line); }
+    th { background:#f8fafc; color:#334155; }
+    .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600; color:#fff; }
+    .b-bad { background:var(--bad); } .b-warn { background:var(--warn); } .b-ok { background:var(--ok); }
+    .note { font-size:12px; color:var(--muted); margin-top:8px; line-height:1.6; }
+    .table-wrap { overflow-x:auto; }
+    .footer { text-align:center; font-size:12px; color:var(--muted); margin-top:12px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>لوحة فرز العملاء غير النشطين وحساب العائد (CSV)</h1>
+    <p>أداة داخلية خفيفة تعالج ملفات العملاء محليًا داخل المتصفح فقط — بدون سيرفر، بدون اشتراكات شهرية، وبدون خروج أي بيانات من جهاز الموظف.</p>
+    <span class="pill">Zero-Server • Privacy-First •جاهز للتخصيص للشركات</span>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">1. رفع ملف البيانات (CSV)</h3>
+    <p class="note">
+      الأعمدة المطلوبة بالترتيب: <strong>ID, نوع الحساب/العميل, تاريخ آخر حركة</strong> (بصيغة <code>YYYY-MM-DD</code>، مثل <code>2026-01-15</code>).
+    </p>
+    <input id="csvFile" type="file" accept=".csv,text/csv" onchange="handleFile(event)" />
+    <div class="actions">
+      <button class="sec" onclick="downloadTemplate()">تحميل نموذج CSV للتجربة</button>
+      <button class="ok" id="exportBtn" onclick="exportReport()" disabled>تصدير التقرير النهائي (CSV)</button>
+      <select id="filterRisk" onchange="renderTable()" style="max-width:200px;">
+        <option value="all">عرض الكل</option>
+        <option value="حرج">الحرج فقط</option>
+        <option value="متوسط">المتوسط فقط</option>
+        <option value="سليم">السليم فقط</option>
+      </select>
+    </div>
+    <div id="statusMsg" class="note"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">2. حاسبة العائد المتوقع (ROI Simulator)</h3>
+    <div class="ctrl">
+      <div>
+        <label>العملاء المهددون (حرج + متوسط)</label>
+        <input id="accounts" type="number" value="0" min="0" oninput="calc()" />
+      </div>
+      <div>
+        <label>متوسط الإيراد السنوي للعميل (ج.م)</label>
+        <input id="arpu" type="number" value="450" min="0" step="50" oninput="calc()" />
+      </div>
+      <div>
+        <label>نسبة الاستعادة المتوقعة (%)</label>
+        <input id="rate" type="number" value="18" min="1" max="100" oninput="calc()" />
+      </div>
+      <div>
+        <label>تكلفة/عمولة الاستعادة للعميل (ج.م)</label>
+        <input id="fee" type="number" value="25" min="0" step="5" oninput="calc()" />
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card" style="margin-bottom:0;">
+      <div class="lbl">إجمالي السجلات المفروزة</div>
+      <div id="totalCount" class="kpi">0</div>
+    </div>
+    <div class="card" style="margin-bottom:0;">
+      <div class="lbl">عملاء في نطاق الخطر الحرج (280+ يوم)</div>
+      <div id="badCount" class="kpi" style="color:var(--bad);">0</div>
+    </div>
+    <div class="card" style="margin-bottom:0;">
+      <div class="lbl">إيراد سنوي متوقع استعادته</div>
+      <div id="bankRev" class="kpi" style="color:var(--pri);">0 ج.م</div>
+    </div>
+    <div class="card" style="margin-bottom:0;">
+      <div class="lbl">العائد مقابل التكلفة</div>
+      <div id="myFee" class="kpi" style="color:var(--ok);">0 ج.م</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <h3 style="margin-top:0;">3. نتائج الفرز والتصنيف التلقائي</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>النوع</th>
+            <th>تاريخ آخر حركة</th>
+            <th>أيام عدم النشاط</th>
+            <th>مستوى الخطورة</th>
+            <th>الإجراء المقترح</th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="6" style="text-align:center;color:#64748b;">ارفع ملف CSV أو حمّل النموذج التجريبي لبدء الفرز.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">نموذج أعمال تفاعلي (Single-File HTML) — جاهز للتخصيص بألوان وهوية وأعمدة أي شركة.</div>
+</div>
+
+<script>
+  let parsedData = [];
+
+  function handleFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) { parseCSV(evt.target.result); };
+    reader.readAsText(file, 'UTF-8');
+  }
+
+  function parseCSV(text) {
+    const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2) {
+      document.getElementById('statusMsg').textContent = 'الملف فارغ أو لا يحتوي على صفوف بيانات.';
+      return;
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    parsedData = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+      if (cols.length < 3) continue;
+
+      const id = cols[0];
+      const type = cols[1];
+      const dateStr = cols[2];
+      const lastDate = new Date(dateStr + 'T00:00:00');
+      if (isNaN(lastDate.getTime())) continue;
+
+      const days = Math.max(0, Math.floor((today - lastDate) / 86400000));
+      let risk = 'سليم', badge = 'b-ok', action = 'لا يوجد إجراء — متابعة دورية';
+      if (days >= 280) {
+        risk = 'حرج'; badge = 'b-bad';
+        action = 'تواصل عاجل مع عرض/تذكير لاستعادة العميل';
+      } else if (days >= 120) {
+        risk = 'متوسط'; badge = 'b-warn';
+        action = 'رسالة تحفيزية لاستخدام الخدمة';
+      }
+
+      parsedData.push({ id, type, dateStr, days, risk, badge, action });
+    }
+
+    parsedData.sort((a, b) => b.days - a.days);
+
+    const badCount = parsedData.filter(r => r.risk === 'حرج').length;
+    const warnCount = parsedData.filter(r => r.risk === 'متوسط').length;
+
+    document.getElementById('totalCount').textContent = parsedData.length.toLocaleString('ar-EG');
+    document.getElementById('badCount').textContent = badCount.toLocaleString('ar-EG');
+    document.getElementById('accounts').value = badCount + warnCount;
+    document.getElementById('exportBtn').disabled = parsedData.length === 0;
+    document.getElementById('statusMsg').textContent = `تم فرز ${parsedData.length} سجلًا بنجاح (حرج: ${badCount} | متوسط: ${warnCount}).`;
+
+    renderTable();
+    calc();
+  }
+
+  function renderTable() {
+    const filter = document.getElementById('filterRisk').value;
+    const tbody = document.getElementById('rows');
+    const view = filter === 'all' ? parsedData : parsedData.filter(r => r.risk === filter);
+
+    if (view.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#64748b;">لا توجد سجلات مطابقة للتصفية الحالية.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = view.map(r => `
+      <tr>
+        <td>${escapeHtml(r.id)}</td>
+        <td>${escapeHtml(r.type)}</td>
+        <td>${escapeHtml(r.dateStr)}</td>
+        <td>${r.days} يوم</td>
+        <td><span class="badge ${r.badge}">${r.risk}</span></td>
+        <td>${r.action}</td>
+      </tr>
+    `).join('');
+  }
+
+  function calc() {
+    const n = Number(document.getElementById('accounts').value) || 0;
+    const arpu = Number(document.getElementById('arpu').value) || 0;
+    const rate = (Number(document.getElementById('rate').value) || 0) / 100;
+    const fee = Number(document.getElementById('fee').value) || 0;
+    const saved = Math.round(n * rate);
+    document.getElementById('bankRev').textContent = (saved * arpu).toLocaleString('ar-EG') + ' ج.م';
+    document.getElementById('myFee').textContent = (saved * fee).toLocaleString('ar-EG') + ' ج.م';
+  }
+
+  function exportReport() {
+    if (!parsedData.length) return;
+    const header = ['ID', 'النوع', 'تاريخ آخر حركة', 'أيام عدم النشاط', 'مستوى الخطورة', 'الإجراء المقترح'];
+    const rows = parsedData.map(r => [r.id, r.type, r.dateStr, r.days, r.risk, r.action]);
+    const csv = '\uFEFF' + [header, ...rows].map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    downloadBlob(csv, 'customer_activity_report.csv');
+  }
+
+  function downloadTemplate() {
+    const sample = '\uFEFF' + [
+      'ID,النوع,تاريخ آخر حركة',
+      'CUST-98F2,حساب جاري,2026-01-10',
+      'CUST-44C1,محفظة إلكترونية,2026-07-05',
+      'CUST-71E9,حساب توفير,2026-11-18',
+      'CUST-30A8,اشتراك شهري,2025-12-20'
+    ].join('\r\n');
+    downloadBlob(sample, 'sample_customers.csv');
+  }
+
+  function downloadBlob(content, filename) {
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  calc();
+</script>
+</body>
+</html>
