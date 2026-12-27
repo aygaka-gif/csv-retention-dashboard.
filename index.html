@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة فرز العملاء غير النشطين | Zero-Server CSV Dashboard v3.1</title>
+  <title>لوحة فرز العملاء غير النشطين | Zero-Server CSV Dashboard V4.0</title>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -31,7 +31,7 @@
       line-height: 1.5;
       padding: 20px;
     }
-    .container { max-width: 1320px; margin: 0 auto; }
+    .container { max-width: 1380px; margin: 0 auto; }
 
     header {
       background: linear-gradient(135deg, #0f172a, #1e3a8a);
@@ -67,12 +67,10 @@
       margin: 0 0 14px;
       font-size: 1.1rem;
       color: var(--primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
 
     .grid { display: grid; gap: 14px; }
+    .grid-5 { grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
     .grid-4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
     .grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
     .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
@@ -84,7 +82,7 @@
       margin-bottom: 6px;
       color: #334155;
     }
-    input[type="text"], input[type="number"], input[type="file"], select, textarea {
+    input[type="text"], input[type="number"], input[type="date"], input[type="file"], select, textarea {
       width: 100%;
       padding: 9px 12px;
       border: 1px solid #cbd5e1;
@@ -139,7 +137,7 @@
       padding: 14px;
     }
     .kpi-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
-    .kpi-value { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+    .kpi-value { font-size: 1.32rem; font-weight: 700; color: var(--primary); }
     .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
     .kpi-danger .kpi-value { color: var(--danger); }
     .kpi-warn .kpi-value { color: var(--warn); }
@@ -187,7 +185,7 @@
     .chart-header h3 { margin: 0; font-size: 0.96rem; color: var(--primary); }
     .chart-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.8rem; color: var(--muted); }
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-left: 4px; }
-    canvas#revenueChart { width: 100%; height: 220px; display: block; }
+    canvas#revenueChart { width: 100%; height: 210px; display: block; }
 
     .summary-box {
       border: 1px solid var(--border);
@@ -217,36 +215,35 @@
     .pill.active { background: var(--primary); color: #fff; }
 
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
-    table { width: 100%; border-collapse: collapse; min-width: 960px; font-size: 0.88rem; }
-    th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    table { width: 100%; border-collapse: collapse; min-width: 1180px; font-size: 0.86rem; }
+    th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { background: #f8fafc; font-weight: 700; color: #334155; white-space: nowrap; }
     th.sortable { cursor: pointer; user-select: none; }
     th.sortable:hover { background: #e2e8f0; }
+    tr.overdue-row td { background: #fff7ed; }
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: #f8fafc; }
 
     .tag {
       display: inline-block;
-      padding: 3px 9px;
+      padding: 3px 8px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       white-space: nowrap;
     }
     .tag-danger { background: var(--danger-bg); color: var(--danger); }
     .tag-warn { background: var(--warn-bg); color: var(--warn); }
     .tag-ok { background: var(--ok-bg); color: var(--ok); }
+    .tag-overdue { background: #ffedd5; color: #c2410c; margin-right: 4px; }
 
-    .note-input {
+    .mini-input, .mini-date, .status-select {
       padding: 6px 8px !important;
-      font-size: 0.82rem !important;
-      min-width: 150px;
+      font-size: 0.8rem !important;
     }
-    .status-select {
-      padding: 6px 8px !important;
-      font-size: 0.82rem !important;
-      min-width: 130px;
-    }
+    .mini-input { min-width: 110px; }
+    .mini-date { min-width: 125px; }
+    .status-select { min-width: 120px; }
 
     .pagination {
       display: flex;
@@ -260,55 +257,71 @@
     }
     .page-controls { display: flex; align-items: center; gap: 6px; }
     .hidden { display: none; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .btn-row, .toolbar, .pagination, #mappingPanel, #btnPrint, #btnCopySummary,
+      .status-select, .mini-input, .mini-date { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+      table { min-width: 100%; font-size: 0.78rem; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <h1>لوحة فرز العملاء غير النشطين وحساب العائد (v3.1)</h1>
-        <p>معالجة محلية بالكامل • عزل متابعات كل ملف • فصل عائد المتوسط عن الحرج • ملخص تنفيذي وفرز أولوية.</p>
+        <h1>لوحة فرز العملاء غير النشطين وحساب العائد (V4.0)</h1>
+        <p>معالجة محلية بالكامل • ROI وربحية أولوية • CRM مصغر للمتابعة • عملات متعددة وطباعة PDF.</p>
       </div>
-      <div class="badge">Zero-Server • Workspace Isolated • UTF-8 Excel Ready</div>
+      <div class="badge">Zero-Server • Mini CRM • Print Ready</div>
     </header>
 
-    <!-- 1. رفع الملف ومطابقة الأعمدة ومساحة العمل -->
+    <!-- 1. رفع الملف ومساحة العمل والعملة -->
     <section class="card">
-      <h2>1. رفع ملف البيانات (CSV) وعزل مساحة المتابعة</h2>
-      <div class="grid grid-3">
+      <h2>1. رفع ملف البيانات (CSV) وإعدادات الجلسة</h2>
+      <div class="grid grid-4">
         <div>
-          <label for="workspaceKey">اسم الملف / المشروع (لعزل LocalStorage)</label>
-          <input type="text" id="workspaceKey" value="default_workspace" placeholder="مثال: فرع_المعادي_2026" />
+          <label for="workspaceKey">اسم الملف / الفرع (لعزل LocalStorage)</label>
+          <input type="text" id="workspaceKey" value="pharmacy_main" placeholder="مثال: فرع_المعادي_2026" />
         </div>
         <div>
-          <label for="csvFile">اختر ملف CSV (يدعم العربية والأعمدة بأي ترتيب)</label>
+          <label for="currencySelect">العملة</label>
+          <select id="currencySelect">
+            <option value="ج.م" selected>جنيه مصري (ج.م)</option>
+            <option value="ر.س">ريال سعودي (ر.س)</option>
+            <option value="USD">دولار أمريكي (USD)</option>
+          </select>
+        </div>
+        <div>
+          <label for="csvFile">اختر ملف CSV</label>
           <input type="file" id="csvFile" accept=".csv,text/csv" />
         </div>
         <div class="btn-row" style="margin-top: 22px;">
-          <button type="button" class="btn-secondary" id="btnSample">تجربة نموذج بيانات</button>
-          <button type="button" class="btn-success" id="btnExport" disabled>تصدير التقرير (UTF-8)</button>
-          <button type="button" class="btn-warn-outline" id="btnExportSkipped" disabled>تصدير المتجاهلة</button>
-          <button type="button" class="btn-danger-outline" id="btnClearSaved">مسح حفظ الملف</button>
+          <button type="button" class="btn-secondary" id="btnSample">نموذج صيدليات/توزيع</button>
+          <button type="button" class="btn-success" id="btnExport" disabled>تصدير CSV</button>
+          <button type="button" class="btn-warn-outline" id="btnExportSkipped" disabled>المتجاهلة</button>
+          <button type="button" class="btn-primary" id="btnPrint">طباعة / PDF</button>
+          <button type="button" class="btn-danger-outline" id="btnClearSaved">مسح الحفظ</button>
         </div>
       </div>
 
-      <!-- قسم مطابقة الأعمدة -->
       <div id="mappingPanel" class="hidden" style="margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--border);">
         <div class="grid grid-4">
           <div>
-            <label for="mapId">عمود معرف العميل (ID) *</label>
+            <label for="mapId">معرف العميل (ID) *</label>
             <select id="mapId"></select>
           </div>
           <div>
-            <label for="mapType">عمود نوع / اسم العميل *</label>
+            <label for="mapType">نوع / اسم العميل *</label>
             <select id="mapType"></select>
           </div>
           <div>
-            <label for="mapDate">عمود تاريخ آخر حركة *</label>
+            <label for="mapDate">تاريخ آخر حركة *</label>
             <select id="mapDate"></select>
           </div>
           <div>
-            <label for="mapRevenue">عمود الإيراد السنوي (اختياري)</label>
+            <label for="mapRevenue">الإيراد السنوي (اختياري)</label>
             <select id="mapRevenue"></select>
           </div>
         </div>
@@ -323,45 +336,630 @@
       <div id="errorAlert" class="alert alert-warn"></div>
     </section>
 
-    <!-- 2. إعدادات العتبات وحاسبة العائد المفصولة -->
+    <!-- 2. العتبات والتحليل المالي ROI -->
     <section class="card">
-      <h2>2. عتبات الخطورة وحاسبة العائد المفصولة (متوسط vs حرج)</h2>
+      <h2>2. عتبات الخطورة والتحليل المالي (ROI & Net Profit)</h2>
       <div class="grid grid-4">
         <div>
           <label for="warnDays">بداية الخطر المتوسط (يوم)</label>
-          <input type="number" id="warnDays" value="90" min="1" />
+          <input type="number" id="warnDays" value="60" min="1" />
         </div>
         <div>
           <label for="critDays">بداية الخطر الحرج (يوم)</label>
-          <input type="number" id="critDays" value="180" min="2" />
+          <input type="number" id="critDays" value="150" min="2" />
         </div>
         <div>
-          <label for="avgRevenue">متوسط إيراد العميل السنوي (ج.م)</label>
-          <input type="number" id="avgRevenue" value="5000" min="0" />
+          <label for="avgRevenue">متوسط إيراد العميل السنوي</label>
+          <input type="number" id="avgRevenue" value="6500" min="0" />
         </div>
         <div>
           <label for="workspaceSummary">مساحة الحفظ النشطة</label>
-          <input type="text" id="workspaceSummary" value="default_workspace" readonly style="background:#f8fafc;color:var(--muted);" />
+          <input type="text" id="workspaceSummary" value="pharmacy_main" readonly style="background:#f8fafc;color:var(--muted);" />
         </div>
       </div>
 
       <div class="grid grid-2" style="margin-top: 14px;">
         <div class="segment-box" style="border-color:#fde68a;">
-          <h3>شريحة الخطر المتوسط — إعدادات الاستعادة</h3>
+          <h3>شريحة الخطر المتوسط</h3>
           <div class="grid grid-2">
             <div>
               <label for="warnRate">نسبة الاستعادة المتوقعة (%)</label>
-              <input type="number" id="warnRate" value="22" min="0" max="100" step="1" />
+              <input type="number" id="warnRate" value="25" min="0" max="100" step="1" />
             </div>
             <div>
-              <label for="warnCost">تكلفة/عمولة استعادة العميل (ج.م)</label>
-              <input type="number" id="warnCost" value="150" min="0" />
+              <label for="warnCost">تكلفة الاستعادة للعميل</label>
+              <input type="number" id="warnCost" value="120" min="0" />
             </div>
           </div>
         </div>
         <div class="segment-box" style="border-color:#fecaca;">
-          <h3>شريحة الخطر الحرج — إعدادات الاستعادة</h3>
+          <h3>شريحة الخطر الحرج</h3>
           <div class="grid grid-2">
             <div>
               <label for="critRate">نسبة الاستعادة المتوقعة (%)</label>
-              <input type="number" id="critRate" value="7" min="0"
+              <input type="number" id="critRate" value="8" min="0" max="100" step="1" />
+            </div>
+            <div>
+              <label for="critCost">تكلفة الاستعادة للعميل</label>
+              <input type="number" id="critCost" value="350" min="0" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-5" style="margin-top: 16px;">
+        <div class="kpi-card">
+          <div class="kpi-label">نسبة عدم النشاط</div>
+          <div class="kpi-value" id="kpiChurnPct">0%</div>
+          <div class="kpi-sub" id="kpiTotalSub">0 من 0 عميل</div>
+        </div>
+        <div class="kpi-card kpi-danger">
+          <div class="kpi-label">إيراد حرج مهدد</div>
+          <div class="kpi-value" id="kpiCritRev">0</div>
+          <div class="kpi-sub" id="kpiCritCount">0 عميل</div>
+        </div>
+        <div class="kpi-card kpi-warn">
+          <div class="kpi-label">إيراد متوسط مهدد</div>
+          <div class="kpi-value" id="kpiWarnRev">0</div>
+          <div class="kpi-sub" id="kpiWarnCount">0 عميل</div>
+        </div>
+        <div class="kpi-card kpi-ok">
+          <div class="kpi-label">صافي الربح المتوقع</div>
+          <div class="kpi-value" id="kpiNetCombined">0</div>
+          <div class="kpi-sub" id="kpiCostTotalSub">تكلفة: 0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">العائد على الاستثمار (ROI)</div>
+          <div class="kpi-value" id="kpiROI">0%</div>
+          <div class="kpi-sub" id="kpiRevMode">متوسط تقديري</div>
+        </div>
+      </div>
+
+      <div class="scenarios">
+        <div class="scenario-box">
+          <h4>سيناريو متحفظ (0.7x)</h4>
+          <div class="val" id="scLow">0</div>
+          <small>تقدير حذر للربح الصافي</small>
+        </div>
+        <div class="scenario-box" style="border-color:#93c5fd;background:#eff6ff;">
+          <h4>سيناريو واقعي (1.0x)</h4>
+          <div class="val" id="scMid">0</div>
+          <small id="scSplit">متوسط: 0 • حرج: 0</small>
+        </div>
+        <div class="scenario-box">
+          <h4>سيناريو متفائل (1.3x)</h4>
+          <div class="val" id="scHigh">0</div>
+          <small>تقدير متفائل للربح الصافي</small>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>توزيع الإيراد حسب مستوى الخطورة</h3>
+          <div class="chart-legend">
+            <span><i class="dot" style="background:#dc2626;"></i>حرج</span>
+            <span><i class="dot" style="background:#d97706;"></i>متوسط</span>
+            <span><i class="dot" style="background:#059669;"></i>سليم</span>
+          </div>
+        </div>
+        <canvas id="revenueChart" width="1100" height="210"></canvas>
+      </div>
+
+      <div class="summary-box">
+        <div class="toolbar" style="margin-bottom:8px;">
+          <h3 style="margin:0;font-size:0.98rem;color:var(--primary);">ملخص تنفيذي للمشاركة السريعة</h3>
+          <button type="button" class="btn-primary" id="btnCopySummary">نسخ الملخص</button>
+        </div>
+        <textarea id="execSummary" rows="5" readonly style="resize:vertical;font-size:0.86rem;"></textarea>
+      </div>
+    </section>
+
+    <!-- 3. جدول CRM المصغر والأولوية المالية -->
+    <section class="card">
+      <h2>3. قائمة المتابعة والأولوية المالية (CRM مصغر)</h2>
+      <div class="toolbar">
+        <div class="filters" id="riskFilters">
+          <button type="button" class="pill active" data-filter="all">الكل</button>
+          <button type="button" class="pill" data-filter="critical">الحرج</button>
+          <button type="button" class="pill" data-filter="warning">المتوسط</button>
+          <button type="button" class="pill" data-filter="healthy">السليم</button>
+          <button type="button" class="pill" data-filter="overdue">متأخر عن الموعد</button>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <input type="text" id="searchInput" placeholder="بحث بالـ ID أو الاسم أو المسؤول..." style="width: 230px;" />
+          <select id="statusFilter" style="width: 155px;">
+            <option value="all">كل الحالات</option>
+            <option value="لم يتم التواصل">لم يتم التواصل</option>
+            <option value="تم الاتصال">تم الاتصال</option>
+            <option value="مؤجل">مؤجل</option>
+            <option value="تم الاستعادة">تم الاستعادة</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>العميل / القطاع</th>
+              <th>آخر حركة</th>
+              <th class="sortable" data-sort="inactiveDays">الخمول ↕</th>
+              <th class="sortable" data-sort="effectiveRevenue">الإيراد ↕</th>
+              <th class="sortable" data-sort="priorityScore">الأولوية المالية ↕</th>
+              <th>الخطورة</th>
+              <th class="sortable" data-sort="status">الحالة ↕</th>
+              <th>المسؤول</th>
+              <th>الموعد القادم</th>
+              <th>نتيجة / ملاحظة</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr>
+              <td colspan="11" style="text-align: center; color: var(--muted); padding: 28px;">
+                ارفع ملف CSV أو اضغط <strong>"نموذج صيدليات/توزيع"</strong> للبدء.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <div id="pageInfo">عرض 0 من 0 سجل</div>
+        <div class="page-controls">
+          <label for="pageSize" style="margin: 0; font-weight: 500;">صف/صفحة:</label>
+          <select id="pageSize" style="width: 72px; padding: 5px;">
+            <option value="25">25</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+          </select>
+          <button type="button" class="btn-secondary" id="btnPrev" disabled>السابق</button>
+          <span id="pageNum">1 / 1</span>
+          <button type="button" class="btn-secondary" id="btnNext" disabled>التالي</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_PREFIX = 'csv_retention_v4_';
+    const STATUS_OPTIONS = ['لم يتم التواصل', 'تم الاتصال', 'مؤجل', 'تم الاستعادة'];
+    const STATUS_PRIORITY = { 'لم يتم التواصل': 0, 'تم الاتصال': 1, 'مؤجل': 2, 'تم الاستعادة': 3 };
+
+    let rawHeaders = [], rawRows = [], processedRows = [], skippedRows = [];
+    let currentFilter = 'all', currentPage = 1, hasRevenueColumn = false;
+    let sortField = 'priorityScore', sortDir = 'desc';
+
+    const el = (id) => document.getElementById(id);
+
+    function getCurrency() { return el('currencySelect').value || 'ج.م'; }
+    function fmtMoney(n) { return `${Math.round(n).toLocaleString('ar-EG')} ${getCurrency()}`; }
+
+    function getWorkspaceKey() {
+      const raw = (el('workspaceKey').value || 'pharmacy_main').trim();
+      const safe = raw.replace(/[^a-zA-Z0-9_\-\u0600-\u06FF]/g, '_') || 'pharmacy_main';
+      el('workspaceSummary').value = safe;
+      return STORAGE_PREFIX + safe;
+    }
+
+    function loadSavedCRM() {
+      try { return JSON.parse(localStorage.getItem(getWorkspaceKey()) || '{}'); }
+      catch { return {}; }
+    }
+
+    function saveCRMField(id, field, value) {
+      const key = getWorkspaceKey();
+      const store = loadSavedCRM();
+      if (!store[id]) store[id] = { status: 'لم يتم التواصل', owner: '', nextDate: '', note: '' };
+      store[id][field] = value;
+      localStorage.setItem(key, JSON.stringify(store));
+    }
+
+    function parseCSVLine(line) {
+      const out = []; let cur = ''; let q = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+        else if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function parseCSVText(text) {
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim() !== '');
+      if (lines.length < 2) return { headers: [], rows: [] };
+      return { headers: parseCSVLine(lines[0]), rows: lines.slice(1).map(parseCSVLine) };
+    }
+
+    function parseSmartDate(str) {
+      if (!str) return null;
+      const s = str.trim();
+      let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+      if (m) { const d = new Date(+m[1], +m[2] - 1, +m[3]); return isNaN(d) ? null : d; }
+      m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+      if (m) { const d = new Date(+m[3], +m[2] - 1, +m[1]); return isNaN(d) ? null : d; }
+      const d = new Date(s);
+      return isNaN(d) ? null : d;
+    }
+
+    function formatDateISO(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function daysBetween(dateObj) {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const t = new Date(dateObj); t.setHours(0, 0, 0, 0);
+      return Math.max(0, Math.floor((today - t) / 86400000));
+    }
+
+    function isOverdue(nextDateStr, status) {
+      if (!nextDateStr || status === 'تم الاستعادة') return false;
+      const todayISO = formatDateISO(new Date());
+      return nextDateStr < todayISO;
+    }
+
+    function setupMappingUI(headers) {
+      const fill = (id, allowNone, rx) => {
+        const sel = el(id);
+        sel.innerHTML = allowNone ? '<option value="-1">— بدون (المتوسط الثابت) —</option>' : '';
+        let match = allowNone ? -1 : 0;
+        headers.forEach((h, i) => {
+          const opt = document.createElement('option');
+          opt.value = i; opt.textContent = h || `عمود ${i + 1}`;
+          sel.appendChild(opt);
+          if (rx.test(h)) match = i;
+        });
+        sel.value = String(match);
+      };
+      fill('mapId', false, /(id|كود|رقم|معرف)/i);
+      fill('mapType', false, /(type|name|segment|نوع|عميل|اسم|صيدلية)/i);
+      fill('mapDate', false, /(date|last|تاريخ|حركة|آخر)/i);
+      fill('mapRevenue', true, /(rev|value|amount|sales|إيراد|ايراد|قيمة|فاتورة)/i);
+      el('mappingPanel').classList.remove('hidden');
+    }
+
+    function validateThresholds() {
+      const warnDays = Math.max(1, Number(el('warnDays').value) || 60);
+      const critDays = Math.max(1, Number(el('critDays').value) || 150);
+      const alertEl = el('thresholdAlert');
+      if (critDays <= warnDays) {
+        alertEl.style.display = 'block';
+        alertEl.textContent = `تنبيه: عتبة الحرج (${critDays}) أقل من أو تساوي المتوسط (${warnDays}). تم ضبط الحرج مؤقتًا على ${warnDays + 1}.`;
+        return { warnDays, critDays: warnDays + 1 };
+      }
+      alertEl.style.display = 'none';
+      return { warnDays, critDays };
+    }
+
+    function getRowRevenue(row, avgRev) {
+      return hasRevenueColumn && row.revenue !== null ? row.revenue : avgRev;
+    }
+
+    function computePriorityScore(row, avgRev, warnRate, critRate, warnCost, critCost) {
+      if (row.level === 'healthy') return 0;
+      const rev = getRowRevenue(row, avgRev);
+      const rate = row.level === 'critical' ? critRate : warnRate;
+      const cost = row.level === 'critical' ? critCost : warnCost;
+      return rev * rate - cost;
+    }
+
+    function processData() {
+      const { warnDays, critDays } = validateThresholds();
+      if (!rawRows.length) return;
+
+      const idIdx = +el('mapId').value, typeIdx = +el('mapType').value,
+            dateIdx = +el('mapDate').value, revIdx = +el('mapRevenue').value;
+      hasRevenueColumn = revIdx >= 0;
+
+      const saved = loadSavedCRM();
+      skippedRows = []; processedRows = [];
+
+      rawRows.forEach((cols, idx) => {
+        const id = (cols[idIdx] || '').trim();
+        const type = (cols[typeIdx] || 'غير محدد').trim();
+        const rawDate = (cols[dateIdx] || '').trim();
+        const dateObj = parseSmartDate(rawDate);
+        if (!id || !dateObj) {
+          skippedRows.push({ rowNumber: idx + 2, id, type, rawDate, reason: !id ? 'ID فارغ' : 'تاريخ غير صالح' });
+          return;
+        }
+        const inactiveDays = daysBetween(dateObj);
+        let revenue = null;
+        if (hasRevenueColumn) {
+          const v = parseFloat(String(cols[revIdx] || '').replace(/[^0-9.-]/g, ''));
+          revenue = isNaN(v) ? 0 : v;
+        }
+        const level = inactiveDays >= critDays ? 'critical' : (inactiveDays >= warnDays ? 'warning' : 'healthy');
+        const label = level === 'critical' ? 'حرج' : (level === 'warning' ? 'متوسط' : 'سليم');
+        const s = saved[id] || {};
+        processedRows.push({
+          id, type, lastDate: formatDateISO(dateObj), inactiveDays, revenue, level, label,
+          status: s.status || 'لم يتم التواصل', owner: s.owner || '', nextDate: s.nextDate || '', note: s.note || ''
+        });
+      });
+
+      currentPage = 1;
+      el('btnExport').disabled = !processedRows.length;
+      el('btnExportSkipped').disabled = !skippedRows.length;
+      showAlerts();
+      updateKPIs(warnDays, critDays);
+      renderTable();
+    }
+
+    function showAlerts() {
+      const p = el('parseAlert'), e = el('errorAlert');
+      p.style.display = 'block';
+      p.textContent = `تم فرز ${processedRows.length.toLocaleString('ar-EG')} سجل في مساحة "${getWorkspaceKey().replace(STORAGE_PREFIX, '')}".`;
+      if (skippedRows.length) {
+        e.style.display = 'block';
+        e.textContent = `تم تجاهل ${skippedRows.length} صف — يمكنك تصديرها عبر زر "المتجاهلة".`;
+      } else e.style.display = 'none';
+    }
+
+    function updateKPIs(warnDaysOverride, critDaysOverride) {
+      const th = (warnDaysOverride && critDaysOverride)
+        ? { warnDays: warnDaysOverride, critDays: critDaysOverride }
+        : validateThresholds();
+
+      const avgRev = Math.max(0, +el('avgRevenue').value || 0);
+      const warnRate = Math.min(100, Math.max(0, +el('warnRate').value || 0)) / 100;
+      const critRate = Math.min(100, Math.max(0, +el('critRate').value || 0)) / 100;
+      const warnCost = Math.max(0, +el('warnCost').value || 0);
+      const critCost = Math.max(0, +el('critCost').value || 0);
+
+      const total = processedRows.length;
+      const critRows = processedRows.filter(r => r.level === 'critical');
+      const warnRows = processedRows.filter(r => r.level === 'warning');
+      const okRows = processedRows.filter(r => r.level === 'healthy');
+      const inactiveCount = critRows.length + warnRows.length;
+      const churnPct = total ? ((inactiveCount / total) * 100).toFixed(1) : '0.0';
+
+      const critRev = critRows.reduce((s, r) => s + getRowRevenue(r, avgRev), 0);
+      const warnRev = warnRows.reduce((s, r) => s + getRowRevenue(r, avgRev), 0);
+      const okRev = okRows.reduce((s, r) => s + getRowRevenue(r, avgRev), 0);
+
+      const warnNet = warnRev * warnRate - warnRows.length * warnCost;
+      const critNet = critRev * critRate - critRows.length * critCost;
+      const totalCost = warnRows.length * warnCost + critRows.length * critCost;
+      const combinedNet = warnNet + critNet;
+      const roiPct = totalCost > 0 ? `${((combinedNet / totalCost) * 100).toFixed(0)}%` : '—';
+
+      el('kpiChurnPct').textContent = `${churnPct}%`;
+      el('kpiTotalSub').textContent = `${inactiveCount} من ${total} عميل`;
+      el('kpiCritRev').textContent = fmtMoney(critRev);
+      el('kpiCritCount').textContent = `${critRows.length} عميل • ≥ ${th.critDays} يوم`;
+      el('kpiWarnRev').textContent = fmtMoney(warnRev);
+      el('kpiWarnCount').textContent = `${warnRows.length} عميل • ${th.warnDays}-${th.critDays - 1} يوم`;
+      el('kpiNetCombined').textContent = fmtMoney(combinedNet);
+      el('kpiCostTotalSub').textContent = `تكلفة: ${fmtMoney(totalCost)}`;
+      el('kpiROI').textContent = roiPct;
+      el('kpiRevMode').textContent = hasRevenueColumn ? 'إيراد فعلي من الملف' : 'متوسط تقديري';
+
+      el('scLow').textContent = fmtMoney(combinedNet * 0.7);
+      el('scMid').textContent = fmtMoney(combinedNet);
+      el('scSplit').textContent = `متوسط: ${fmtMoney(warnNet)} • حرج: ${fmtMoney(critNet)}`;
+      el('scHigh').textContent = fmtMoney(combinedNet * 1.3);
+
+      const wsName = getWorkspaceKey().replace(STORAGE_PREFIX, '');
+      el('execSummary').value = [
+        `ملخص الاحتفاظ (${wsName}) - ${new Date().toLocaleDateString('ar-EG')}`,
+        `• نسبة عدم النشاط: ${churnPct}% (${inactiveCount} من ${total})`,
+        `• إيراد حرج مهدد: ${fmtMoney(critRev)} (${critRows.length}) | إيراد متوسط مهدد: ${fmtMoney(warnRev)} (${warnRows.length})`,
+        `• صافي الربح المتوقع: ${fmtMoney(combinedNet)} | ROI: ${roiPct}`,
+        `• النطاق: متحفظ ${fmtMoney(combinedNet * 0.7)} — متفائل ${fmtMoney(combinedNet * 1.3)}`
+      ].join('\n');
+
+      drawRevenueChart({ count: critRows.length, rev: critRev }, { count: warnRows.length, rev: warnRev }, { count: okRows.length, rev: okRev });
+    }
+
+    function drawRevenueChart(crit, warn, ok) {
+      const canvas = el('revenueChart'), ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const items = [
+        { label: `حرج (${crit.count})`, rev: crit.rev, color: '#dc2626' },
+        { label: `متوسط (${warn.count})`, rev: warn.rev, color: '#d97706' },
+        { label: `سليم (${ok.count})`, rev: ok.rev, color: '#059669' }
+      ];
+      const maxRev = Math.max(1, ...items.map(i => i.rev));
+      const padBottom = 40, usableH = canvas.height - 66, barW = 190;
+      const gap = (canvas.width - items.length * barW) / (items.length + 1);
+
+      ctx.strokeStyle = '#e2e8f0'; ctx.beginPath();
+      ctx.moveTo(20, canvas.height - padBottom); ctx.lineTo(canvas.width - 20, canvas.height - padBottom); ctx.stroke();
+
+      items.forEach((it, i) => {
+        const x = gap + i * (barW + gap);
+        const barH = Math.max(6, (it.rev / maxRev) * usableH);
+        const y = canvas.height - padBottom - barH;
+        ctx.fillStyle = it.color;
+        if (typeof ctx.roundRect === 'function') { ctx.beginPath(); ctx.roundRect(x, y, barW, barH, [8, 8, 0, 0]); ctx.fill(); }
+        else ctx.fillRect(x, y, barW, barH);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 15px Segoe UI, Tahoma, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(fmtMoney(it.rev), x + barW / 2, y - 8);
+        ctx.fillStyle = '#334155'; ctx.font = '14px Segoe UI, Tahoma, sans-serif';
+        ctx.fillText(it.label, x + barW / 2, canvas.height - 14);
+      });
+    }
+
+    function getFilteredAndSortedRows() {
+      const q = el('searchInput').value.trim().toLowerCase();
+      const st = el('statusFilter').value;
+      const avgRev = Math.max(0, +el('avgRevenue').value || 0);
+      const warnRate = Math.min(100, Math.max(0, +el('warnRate').value || 0)) / 100;
+      const critRate = Math.min(100, Math.max(0, +el('critRate').value || 0)) / 100;
+      const warnCost = Math.max(0, +el('warnCost').value || 0);
+      const critCost = Math.max(0, +el('critCost').value || 0);
+
+      const enriched = processedRows.map(r => ({
+        ...r,
+        priorityScore: computePriorityScore(r, avgRev, warnRate, critRate, warnCost, critCost),
+        overdue: isOverdue(r.nextDate, r.status)
+      }));
+
+      const filtered = enriched.filter(r => {
+        if (currentFilter === 'overdue' && !r.overdue) return false;
+        if (!['all', 'overdue'].includes(currentFilter) && r.level !== currentFilter) return false;
+        if (st !== 'all' && r.status !== st) return false;
+        if (q && !`${r.id} ${r.type} ${r.owner} ${r.note}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const dir = sortDir === 'asc' ? 1 : -1;
+      return filtered.sort((a, b) => {
+        if (sortField === 'effectiveRevenue') return (getRowRevenue(a, avgRev) - getRowRevenue(b, avgRev)) * dir;
+        if (sortField === 'priorityScore') return (a.priorityScore - b.priorityScore) * dir;
+        if (sortField === 'status') return ((STATUS_PRIORITY[a.status] ?? 99) - (STATUS_PRIORITY[b.status] ?? 99)) * dir;
+        return (a.inactiveDays - b.inactiveDays) * dir;
+      });
+    }
+
+    function renderTable() {
+      const tbody = el('tableBody');
+      const rows = getFilteredAndSortedRows();
+      const pageSize = +el('pageSize').value || 50;
+      const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * pageSize;
+      const pageRows = rows.slice(start, start + pageSize);
+
+      if (!pageRows.length) {
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:24px;">لا توجد نتائج مطابقة.</td></tr>`;
+      } else {
+        const avgRev = Math.max(0, +el('avgRevenue').value || 0);
+        tbody.innerHTML = '';
+        pageRows.forEach(r => {
+          const tr = document.createElement('tr');
+          if (r.overdue) tr.className = 'overdue-row';
+          const tagClass = r.level === 'critical' ? 'tag-danger' : (r.level === 'warning' ? 'tag-warn' : 'tag-ok');
+          const statusOpts = STATUS_OPTIONS.map(o => `<option value="${o}" ${r.status === o ? 'selected' : ''}>${o}</option>`).join('');
+          tr.innerHTML = `
+            <td><strong>${esc(r.id)}</strong></td>
+            <td>${esc(r.type)}</td>
+            <td dir="ltr" style="text-align:right;">${r.lastDate}</td>
+            <td><strong>${r.inactiveDays}</strong> يوم</td>
+            <td>${fmtMoney(getRowRevenue(r, avgRev))}</td>
+            <td><strong>${fmtMoney(r.priorityScore)}</strong></td>
+            <td><span class="tag ${tagClass}">${r.label}</span>${r.overdue ? '<span class="tag tag-overdue">متأخر</span>' : ''}</td>
+            <td><select class="status-select" data-id="${esc(r.id)}">${statusOpts}</select></td>
+            <td><input type="text" class="mini-input" data-field="owner" data-id="${esc(r.id)}" value="${esc(r.owner)}" placeholder="المسؤول" /></td>
+            <td><input type="date" class="mini-date" data-field="nextDate" data-id="${esc(r.id)}" value="${esc(r.nextDate)}" /></td>
+            <td><input type="text" class="mini-input" data-field="note" data-id="${esc(r.id)}" value="${esc(r.note)}" placeholder="نتيجة / ملاحظة" /></td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll('.status-select').forEach(sel => sel.addEventListener('change', e => {
+          const row = processedRows.find(x => x.id === e.target.dataset.id);
+          if (row) row.status = e.target.value;
+          saveCRMField(e.target.dataset.id, 'status', e.target.value);
+          renderTable();
+        }));
+        tbody.querySelectorAll('input[data-field]').forEach(inp => inp.addEventListener('change', e => {
+          const { id, field } = e.target.dataset;
+          const row = processedRows.find(x => x.id === id);
+          if (row) row[field] = e.target.value;
+          saveCRMField(id, field, e.target.value);
+          if (field === 'nextDate') renderTable();
+        }));
+      }
+
+      const end = Math.min(start + pageSize, rows.length);
+      el('pageInfo').textContent = rows.length ? `عرض ${start + 1} إلى ${end} من ${rows.length.toLocaleString('ar-EG')}` : 'عرض 0 من 0';
+      el('pageNum').textContent = `${currentPage} / ${totalPages}`;
+      el('btnPrev').disabled = currentPage <= 1;
+      el('btnNext').disabled = currentPage >= totalPages;
+    }
+
+    function esc(s) { return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+
+    function downloadCSV(filename, headers, matrix) {
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const blob = new Blob(['\uFEFF' + [headers.map(q).join(','), ...matrix.map(r => r.map(q).join(','))].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+    }
+
+    function exportCSV() {
+      const rows = getFilteredAndSortedRows();
+      const avgRev = Math.max(0, +el('avgRevenue').value || 0);
+      downloadCSV(`retention-v4-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['ID','العميل','آخر حركة','الخمول','الإيراد','الأولوية','الخطورة','الحالة','المسؤول','الموعد القادم','ملاحظات'],
+        rows.map(r => [r.id, r.type, r.lastDate, r.inactiveDays, getRowRevenue(r, avgRev), Math.round(r.priorityScore), r.label, r.status, r.owner, r.nextDate, r.note])
+      );
+    }
+
+    function exportSkippedCSV() {
+      downloadCSV(`skipped-v4-${new Date().toISOString().slice(0, 10)}.csv`,
+        ['رقم الصف','ID','العميل','التاريخ الخام','السبب'],
+        skippedRows.map(s => [s.rowNumber, s.id, s.type, s.rawDate, s.reason])
+      );
+    }
+
+    el('csvFile').addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      el('workspaceKey').value = f.name.replace(/\.csv$/i, '');
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const parsed = parseCSVText(ev.target.result);
+        rawHeaders = parsed.headers; rawRows = parsed.rows;
+        if (!rawHeaders.length) { el('errorAlert').style.display = 'block'; el('errorAlert').textContent = 'الملف فارغ.'; return; }
+        setupMappingUI(rawHeaders); processData();
+      };
+      reader.readAsText(f, 'UTF-8');
+    });
+
+    el('btnSample').addEventListener('click', () => {
+      el('workspaceKey').value = 'pharmacy_demo_v4';
+      const csv = [
+        'كود العميل,اسم الصيدلية / العميل,تاريخ آخر حركة,الإيراد السنوي',
+        'PH-101,صيدلية النور - المعادي,2026-04-10,54000',
+        'PH-102,موزع الدلتا الطبي,15/09/2026,120000',
+        'PH-103,صيدلية الرحمة,2026-01-20,31000',
+        'PH-104,صيدلية الحياة,2026-11-25,19000',
+        'PH-105,مجموعة الشفاء,2025-11-05,95000',
+        'PH-106,صيدلية السلام,02/10/2026,24000',
+        ',عميل بدون كود,تاريخ_خطأ,5000'
+      ].join('\n');
+      const parsed = parseCSVText(csv);
+      rawHeaders = parsed.headers; rawRows = parsed.rows;
+      setupMappingUI(rawHeaders); processData();
+    });
+
+    el('workspaceKey').addEventListener('change', () => { getWorkspaceKey(); if (rawRows.length) processData(); });
+    el('currencySelect').addEventListener('change', () => { updateKPIs(); renderTable(); });
+    el('btnApplyMapping').addEventListener('click', processData);
+    el('btnExport').addEventListener('click', exportCSV);
+    el('btnExportSkipped').addEventListener('click', exportSkippedCSV);
+    el('btnPrint').addEventListener('click', () => window.print());
+    el('btnClearSaved').addEventListener('click', () => {
+      const ws = getWorkspaceKey().replace(STORAGE_PREFIX, '');
+      if (confirm(`مسح بيانات CRM المحفوظة لمساحة "${ws}"؟`)) { localStorage.removeItem(getWorkspaceKey()); if (rawRows.length) processData(); }
+    });
+    el('btnCopySummary').addEventListener('click', async () => {
+      const t = el('execSummary').value; if (!t) return;
+      try { await navigator.clipboard.writeText(t); } catch { el('execSummary').select(); document.execCommand('copy'); }
+      const b = el('btnCopySummary'), prev = b.textContent; b.textContent = 'تم النسخ'; setTimeout(() => b.textContent = prev, 1500);
+    });
+
+    ['warnDays','critDays'].forEach(id => el(id).addEventListener('input', processData));
+    ['avgRevenue','warnRate','warnCost','critRate','critCost'].forEach(id => el(id).addEventListener('input', () => { updateKPIs(); renderTable(); }));
+    el('riskFilters').addEventListener('click', e => {
+      if (!e.target.matches('.pill')) return;
+      document.querySelectorAll('#riskFilters .pill').forEach(p => p.classList.remove('active'));
+      e.target.classList.add('active'); currentFilter = e.target.dataset.filter; currentPage = 1; renderTable();
+    });
+    document.querySelectorAll('th.sortable').forEach(th => th.addEventListener('click', () => {
+      const f = th.dataset.sort;
+      sortDir = sortField === f ? (sortDir === 'asc' ? 'desc' : 'asc') : (f === 'status' ? 'asc' : 'desc');
+      sortField = f; renderTable();
+    }));
+    ['searchInput','statusFilter','pageSize'].forEach(id => el(id).addEventListener('input', () => { currentPage = 1; renderTable(); }));
+    el('btnPrev').addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTable(); } });
+    el('btnNext').addEventListener('click', () => { currentPage++; renderTable(); });
+
+    updateKPIs();
+  </script>
+</body>
+</html>
